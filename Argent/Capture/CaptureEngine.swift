@@ -623,7 +623,7 @@ final class CaptureEngine: NSObject,
                                              supportsAppleLog: true, supportsAppleLog2: true,
                                              supportsHLG: false, supportsProResRAW: false)
                 }
-                let framing = SensorRAWFraming(rawValue: resolved.video.formatID ?? "") ?? .uhd
+                let framing = SensorRAWFraming.openGateHalf
                 resolved.video.formatID = framing.rawValue
                 let p = framing.plan(rawWidth: rawWidth, rawHeight: rawHeight)
                 next.recordWidth = p.width

@@ -66,8 +66,9 @@ final class SensorRAWStream: NSObject, AVCapturePhotoCaptureDelegate, @unchecked
     private var dropped = 0
 
     /// Maximum captures waiting on the sensor at once. More costs memory (a 12 MP Bayer frame is 24 MB).
-    private let maxInFlight = 3
-    private let maxBacklog = 2
+    private let maxInFlight = 4
+    private let maxBacklog = 4
+    private var missedSlot = false
     private let maxPendingWrites = 4
 
     /// Called on the processing queue when the first frame arrives and the output size is known.
@@ -202,10 +203,12 @@ final class SensorRAWStream: NSObject, AVCapturePhotoCaptureDelegate, @unchecked
         if inFlight >= maxInFlight || backlog >= maxBacklog {
             // The sensor or the GPU is behind; skipping the slot keeps latency and memory bounded.
             if firstTime.isValid { dropped += 1 }
+            missedSlot = true
             lock.unlock()
             return
         }
         inFlight += 1
+        missedSlot = false
         lock.unlock()
 
         guard let connection = photoOutput.connection(with: .video), connection.isEnabled, connection.isActive,
@@ -281,7 +284,12 @@ final class SensorRAWStream: NSObject, AVCapturePhotoCaptureDelegate, @unchecked
         inFlight = max(0, inFlight - 1)
         let finishNow = stopping && inFlight == 0
         let current = generation
+        // A timer slot was skipped while busy: request a frame now instead of waiting for the next tick.
+        let retry = missedSlot && running && !stopping && backlog < maxBacklog
         lock.unlock()
+        if retry {
+            captureQueue.async { [weak self] in self?.fire() }
+        }
         if finishNow {
             drainAndComplete(generation: current)
         }

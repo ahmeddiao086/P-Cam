@@ -439,7 +439,7 @@ extension CaptureEngine {
                                       "This iPhone's region requires the shutter sound, which will be heard on every frame.")))
         }
         let video = configuration.video
-        let framing = SensorRAWFraming(rawValue: video.formatID ?? "") ?? .uhd
+        let framing = SensorRAWFraming.openGateHalf
         let baseName = MediaStore.makeBaseName()
         let isSequence = video.codec == .cinemaDNG
 
