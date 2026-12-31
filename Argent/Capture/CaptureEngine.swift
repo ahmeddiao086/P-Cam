@@ -431,7 +431,9 @@ final class CaptureEngine: NSObject,
         do {
             try device.lockForConfiguration()
             if resolved.mode == .photo || resolved.video.engine == .sensorRAW {
-                if let photoFormat, photoFormat != device.activeFormat {
+                if resolved.mode == .video, session.canSetSessionPreset(.photo) {
+                    session.sessionPreset = .photo
+                } else if let photoFormat, photoFormat != device.activeFormat {
                     device.activeFormat = photoFormat
                 }
                 let spaces = device.activeFormat.supportedColorSpaces
