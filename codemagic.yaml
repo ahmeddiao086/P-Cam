@@ -6,6 +6,8 @@ workflows:
     environment:
       xcode: latest
     scripts:
+      - name: Install Metal toolchain
+        script: xcodebuild -downloadComponent MetalToolchain
       - name: Build
         script: |
           xcodebuild build -project Argent.xcodeproj -target Argent \
